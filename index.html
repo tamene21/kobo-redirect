@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submission Confirmation</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; padding: 40px 20px; background-color: #f4f6f8; }
+        .card { max-width: 500px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .critical { color: #d9534f; border-top: 6px solid #d9534f; }
+        .standard { color: #5cb85c; border-top: 6px solid #5cb85c; }
+        h1 { font-size: 24px; margin-bottom: 15px; }
+        p { font-size: 16px; color: #555; line-height: 1.5; }
+        .btn { display: inline-block; margin-top: 20px; padding: 10px 20px; background: #007bff; color: white; text-decoration: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="card" id="message-card">
+    <h1 id="title">Processing Submission...</h1>
+    <p id="description">Thank you. Your assessment data has been uploaded.</p>
+</div>
+
+<script>
+    // Extract query parameters from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const status = urlParams.get('status');
+    const card = document.getElementById('message-card');
+    const title = document.getElementById('title');
+    const desc = document.getElementById('description');
+
+    if (status === 'critical') {
+        card.classList.add('critical');
+        title.innerHTML = "🚨 EMERGENCY RESPONSE ACTIVATED";
+        desc.innerHTML = "Your report indicates high impact (>1,000 affected) with no local response capacity. The Emergency Duty Officer has been flagged for rapid deployment.";
+    } else {
+        card.classList.add('standard');
+        title.innerHTML = "✅ Assessment Submitted Successfully";
+        desc.innerHTML = "Thank you for the update. The reported situation is within standard local response capacity. Please continue routine monitoring.";
+    }
+</script>
+
+</body>
+</html>
