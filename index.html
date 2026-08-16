@@ -45,29 +45,29 @@
         }
 
         try {
-            // Fetch submission JSON data directly from KoBo REST API v2
-            const response = await fetch(`${KOBO_SERVER_URL}/api/v2/assets/${KOBO_ASSET_UID}/data/${submissionId}.json`, {
-                headers: {
-                    'Authorization': `Token ${API_TOKEN}`
-                }
-            });
+            // Fetch the latest submission for this form from KoBo REST API v2
+const API_URL = `${KOBO_SERVER_URL}/api/v2/assets/${KOBO_ASSET_UID}/data.json?limit=1&ordering=-_submission_time`;
 
-            if (!response.ok) throw new Error('API request failed');
+async function evaluateSubmission() {
+    try {
+        const response = await fetch(API_URL, {
+            headers: { 'Authorization': `Token ${API_TOKEN}` }
+        });
+        const result = await response.json();
+        
+        // Grab the most recent entry
+        const latestSubmission = result.results[0];
 
-            const data = await response.json();
-
-            // Evaluate field value returned from KoBo
-            if (data.is_critical === '1' || data.is_critical === true || data.is_critical === 'true') {
-                renderCard('critical');
-            } else {
-                renderCard('standard');
-            }
-        } catch (err) {
-            console.error("Fetch error:", err);
-            // Default to standard status if API fetch fails or token is missing
+        if (latestSubmission.is_critical === '1' || latestSubmission.is_critical === true) {
+            renderCard('critical');
+        } else {
             renderCard('standard');
         }
+    } catch (err) {
+        console.error("Fetch error:", err);
+        renderCard('standard');
     }
+}
 
     function renderCard(status) {
         document.getElementById('loader').style.display = 'none';
