@@ -3,41 +3,89 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Submission Confirmation</title>
+    <title>Assessment Submission Status</title>
     <style>
         body { font-family: Arial, sans-serif; text-align: center; padding: 40px 20px; background-color: #f4f6f8; }
-        .card { max-width: 500px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .card { max-width: 500px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); display: none; }
         .critical { color: #d9534f; border-top: 6px solid #d9534f; }
         .standard { color: #5cb85c; border-top: 6px solid #5cb85c; }
-        h1 { font-size: 24px; margin-bottom: 15px; }
-        p { font-size: 16px; color: #555; line-height: 1.5; }
-        .btn { display: inline-block; margin-top: 20px; padding: 10px 20px; background: #007bff; color: white; text-decoration: none; border-radius: 5px; }
+        .loading { font-size: 18px; color: #666; }
+        h1 { font-size: 22px; margin-bottom: 15px; }
+        p { font-size: 15px; color: #555; line-height: 1.5; }
     </style>
 </head>
 <body>
 
+<div id="loader" class="loading">⌛ Fetching assessment evaluation from KoBoToolbox...</div>
+
 <div class="card" id="message-card">
-    <h1 id="title">Processing Submission...</h1>
-    <p id="description">Thank you. Your assessment data has been uploaded.</p>
+    <h1 id="title"></h1>
+    <p id="description"></p>
 </div>
 
 <script>
-    // Extract query parameters from URL
-    const urlParams = new URLSearchParams(window.location.search);
-    const status = urlParams.get('status');
-    const card = document.getElementById('message-card');
-    const title = document.getElementById('title');
-    const desc = document.getElementById('description');
+    // Configuration Settings
+    const KOBO_ASSET_UID = "atvCFwEs2St447pLW5S4BA";
+    const KOBO_SERVER_URL = "https://eu.kobotoolbox.org"; // Use https://kf.kobotoolbox.org if using the EU server
+    const API_TOKEN = "de6a3276627aa7429fb6276ec55ac7809c645362"; // Replace with your actual KoBo API Token
 
-    if (status === 'critical') {
-        card.classList.add('critical');
-        title.innerHTML = "🚨 EMERGENCY RESPONSE ACTIVATED";
-        desc.innerHTML = "Your report indicates high impact (>1,000 affected) with no local response capacity. The Emergency Duty Officer has been flagged for rapid deployment.";
-    } else {
-        card.classList.add('standard');
-        title.innerHTML = "✅ Assessment Submitted Successfully";
-        desc.innerHTML = "Thank you for the update. The reported situation is within standard local response capacity. Please continue routine monitoring.";
+    async function evaluateSubmission() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const submissionId = urlParams.get('submission_id');
+
+        // Fallback check if status is passed as query parameter
+        if (!submissionId) {
+            const queryString = window.location.search;
+            if (queryString.includes('critical')) {
+                renderCard('critical');
+            } else {
+                renderCard('standard');
+            }
+            return;
+        }
+
+        try {
+            // Fetch submission JSON data directly from KoBo REST API v2
+            const response = await fetch(`${KOBO_SERVER_URL}/api/v2/assets/${KOBO_ASSET_UID}/data/${submissionId}.json`, {
+                headers: {
+                    'Authorization': `Token ${API_TOKEN}`
+                }
+            });
+
+            if (!response.ok) throw new Error('API request failed');
+
+            const data = await response.json();
+
+            // Evaluate field value returned from KoBo
+            if (data.is_critical === '1' || data.is_critical === true || data.is_critical === 'true') {
+                renderCard('critical');
+            } else {
+                renderCard('standard');
+            }
+        } catch (err) {
+            console.error("Fetch error:", err);
+            // Default to standard status if API fetch fails or token is missing
+            renderCard('standard');
+        }
     }
+
+    function renderCard(status) {
+        document.getElementById('loader').style.display = 'none';
+        const card = document.getElementById('message-card');
+        card.style.display = 'block';
+
+        if (status === 'critical') {
+            card.classList.add('critical');
+            document.getElementById('title').innerText = "🚨 EMERGENCY RESPONSE ACTIVATED";
+            document.getElementById('description').innerText = "High impact reported with no local capacity. Emergency protocols are initiated.";
+        } else {
+            card.classList.add('standard');
+            document.getElementById('title').innerText = "✅ Assessment Submitted Successfully";
+            document.getElementById('description').innerText = "Thank you for the update. The situation is within standard local response capacity. Please continue routine monitoring.";
+        }
+    }
+
+    evaluateSubmission();
 </script>
 
 </body>
